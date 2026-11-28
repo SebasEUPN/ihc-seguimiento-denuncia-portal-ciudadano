@@ -2,6 +2,22 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<!-- Google Analytics 4 (Portal ciudadano) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-1ZNP0HPT5T"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-1ZNP0HPT5T');
+  // Registra en Analytics cada pantalla interna como una "página" vista
+  function registrarVista(id, titulo) {
+    gtag('event', 'page_view', {
+      page_title: titulo || id,
+      page_location: location.origin + '/' + id,
+      page_path: '/' + id
+    });
+  }
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#102846">
 <title>Prototipo IHC (fines didácticos) · Seguimiento de denuncia</title>
@@ -197,7 +213,7 @@
 <footer class="footer"><p>Portal ciudadano · Prototipo académico · Datos de demostración, no oficiales </p></footer>
 <!-- Scripts (src/main/resources/static/js): el orden importa -->
 <script src="js/api.js?v=5"></script> <!-- 1. Comunicación con el backend Spring Boot -->
-<script src="js/app.js?v=5"></script> <!-- 2. Lógica de las pantallas -->
+<script src="js/app.js?v=6"></script> <!-- 2. Lógica de las pantallas -->
 <script src="js/tour.js?v=5"></script> <!-- 3. Motor del tour guiado -->
 <script src="js/tutorial.js?v=5"></script> <!-- 4. Tutorial de cada pantalla -->
 </body></html>
