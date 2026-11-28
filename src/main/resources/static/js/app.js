@@ -91,6 +91,7 @@ function showView(id) {
   const navView = id === "result" ? "cases" : id === "verify" ? "home" : id;
   nav.forEach(b => { const on = b.dataset.view === navView; b.classList.toggle("active", on); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
   window.scrollTo({ top: 0, behavior: "smooth" });
+  if (typeof registrarVista === "function") registrarVista(id); // Google Analytics
 
   // Cada pantalla pide al backend la información que necesita
   if (id === "cases") cargarDenuncias();
