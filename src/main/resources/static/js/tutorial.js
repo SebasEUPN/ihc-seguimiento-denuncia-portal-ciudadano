@@ -55,16 +55,16 @@ const TUTORIALES = {
 const claveTutorial = vista => `pnp-tutorial-visto-${vista}`;
 const vistaActual = () => document.querySelector("main .view:not(.hidden)")?.id || "home";
 
-function iniciarTutorial(vista) {
+function iniciarTutorial(vista, origen = "boton") {
   const pasos = TUTORIALES[vista];
   if (!pasos) return;
-  Tour.iniciar(pasos, { alTerminar: () => Tour.marcarVisto(claveTutorial(vista)) });
+  Tour.iniciar(pasos, { origen: origen + " · " + vista, alTerminar: () => Tour.marcarVisto(claveTutorial(vista)) });
 }
 
 // Se llama cada vez que cambia la pantalla: abre su recorrido solo la primera vez
 function tutorialDeVista(vista) {
   if (!TUTORIALES[vista] || Tour.visto(claveTutorial(vista)) || Tour.activo) return;
-  setTimeout(() => { if (vistaActual() === vista && !Tour.activo) iniciarTutorial(vista); }, 600);
+  setTimeout(() => { if (vistaActual() === vista && !Tour.activo) iniciarTutorial(vista, "automatico"); }, 600);
 }
 
 document.getElementById("tutorialBtn")?.addEventListener("click", async () => {

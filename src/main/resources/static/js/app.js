@@ -81,6 +81,9 @@ function avisar(elemento, texto, tipo = "error") {
 
 const views = [...document.querySelectorAll(".view")], nav = [...document.querySelectorAll("nav button")];
 
+// Nombre de cada pantalla en los informes de Google Analytics
+const TITULOS_VISTA = { home: "Inicio · Consulta tu denuncia", verify: "Verificación con PIN", cases: "Mis denuncias registradas",
+  result: "Detalle de la denuncia", prosecutor: "Ministerio Público", notifications: "Notificaciones", help: "Ayuda y glosario" };
 function showView(id) {
   // Sin verificación no se puede entrar a las pantallas con datos del expediente
   if (VISTAS_PROTEGIDAS.includes(id) && !estado.ciudadano) {
@@ -91,7 +94,7 @@ function showView(id) {
   const navView = id === "result" ? "cases" : id === "verify" ? "home" : id;
   nav.forEach(b => { const on = b.dataset.view === navView; b.classList.toggle("active", on); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
   window.scrollTo({ top: 0, behavior: "smooth" });
-  if (typeof registrarVista === "function") registrarVista(id); // Google Analytics
+  if (typeof registrarVista === "function") registrarVista(id, TITULOS_VISTA[id]); // Google Analytics (js/analitica.js)
 
   // Cada pantalla pide al backend la información que necesita
   if (id === "cases") cargarDenuncias();
@@ -168,15 +171,16 @@ const codeInput = $("caseCode"), error = $("errorText");
 async function lookup() {
   const val = codeInput.value.trim().toUpperCase();
   error.classList.add("hidden");
-  if (!val) { avisar(error, "Escribe el código de denuncia para continuar."); codeInput.focus(); return; }
+  if (!val) { avisar(error, "Escribe el código de denuncia para continuar."); codeInput.focus(); typeof registrarEvento === "function" && registrarEvento("consulta_codigo", { resultado: "vacio" }); return; }
   try {
     // El backend solo confirma que el código existe; todavía no entrega ningún dato
     const respuesta = await API.post("/acceso/consulta", { codigo: val });
     estado.codigoPendiente = respuesta.codigo;
     $("verifyCode").textContent = respuesta.codigo;
     $("citizenPin").value = ""; $("pinFeedback").classList.add("hidden");
+    typeof registrarEvento === "function" && registrarEvento("consulta_codigo", { resultado: "encontrado" }); // Google Analytics: nunca el código
     showView("verify"); $("citizenPin").focus();
-  } catch (e) { avisar(error, e.message); codeInput.focus(); }
+  } catch (e) { avisar(error, e.message); codeInput.focus(); typeof registrarEvento === "function" && registrarEvento("consulta_codigo", { resultado: "no_encontrado" }); }
 }
 $("lookupForm").addEventListener("submit", e => { e.preventDefault(); lookup(); });
 $("sampleBtn").addEventListener("click", () => { codeInput.value = "D-000584"; lookup(); });
@@ -195,14 +199,15 @@ $("forgotPin").addEventListener("click", () => {
 $("pinForm").addEventListener("submit", async e => {
   e.preventDefault();
   const pin = $("citizenPin"), feedback = $("pinFeedback");
-  if (!/^\d{6}$/.test(pin.value)) { avisar(feedback, "El PIN debe tener 6 dígitos."); pin.focus(); return; }
+  if (!/^\d{6}$/.test(pin.value)) { avisar(feedback, "El PIN debe tener 6 dígitos."); pin.focus(); typeof registrarEvento === "function" && registrarEvento("verificar_pin", { resultado: "formato_invalido" }); return; }
   try {
     // El backend compara el PIN con el que tiene cifrado y, si coincide, abre la sesión
     const respuesta = await API.post("/acceso/verificar", { pin: pin.value });
     pin.value = ""; feedback.classList.add("hidden");
+    typeof registrarEvento === "function" && registrarEvento("verificar_pin", { resultado: "correcto" }); // Google Analytics: nunca el PIN
     iniciarConsulta(respuesta.ciudadano);
     await abrirDenuncia(respuesta.codigo);
-  } catch (err) { pin.value = ""; avisar(feedback, err.message); pin.focus(); }
+  } catch (err) { pin.value = ""; avisar(feedback, err.message); pin.focus(); typeof registrarEvento === "function" && registrarEvento("verificar_pin", { resultado: "rechazado" }); }
 });
 
 // Guarda al ciudadano verificado y muestra el botón "Salir"
@@ -223,6 +228,7 @@ function limpiarConsulta(mensaje) {
 
 // Cierra la consulta en el servidor (botones "Salir" y "Salir y hacer otra consulta")
 async function salir() {
+  typeof registrarEvento === "function" && registrarEvento("salir_consulta");
   try { await API.post("/acceso/salir"); } catch (e) { /* aunque falle, se limpia la pantalla */ }
   limpiarConsulta(); codeInput.focus();
 }
